@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> TURKEY RUNNER 🦃</title>
+    <style>
+        body { 
+            text-align: center; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            overflow: hidden; 
+            background-color: #1a2a6c; 
+            margin: 0; 
+        }
+        canvas { 
+            background-color: #87CEEB; /* Fondo azul solicitado */
+            border: 5px solid #fff; 
+            display: block; 
+            margin: 20px auto; 
+            border-radius: 20px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            cursor: pointer;
+        }
+        h1 { color: white; text-shadow: 2px 2px #000; margin-top: 15px; }
+        .instrucciones { color: #fff; font-size: 18px; }
+    </style>
+</head>
+<body>
+
+    <h1>¡Escapa del Cocinero y llega a la Fiesta! 🦃</h1>
+    <p class="instrucciones">Salta con <strong>Espacio</strong> o <strong>Click</strong>. <br> Meta: 1000 puntos.</p>
+    <canvas id="gameCanvas" width="800" height="300"></canvas>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        // Variables del Jugador (Pavo)
+        let player = { x: 450, y: 240, size: 50, dy: 0, jumpPower: -13, grounded: false };
+        let gravity = 0.6;
+
+        // Variables del Juego
+        let obstacles = [];
+        let score = 0;
+        let gameActive = true;
+        let frame = 0;
+        let gameWon = false;
+
+        function drawPlayer() {
+            ctx.font = "50px Arial";
+            ctx.textAlign = "left";
+            ctx.fillText("🦃", player.x, player.y + 45);
+        }
+
+        function createObstacle() {
+            if (gameWon) return;
+            // Tamaño aleatorio para el cocinero
+            let size = Math.floor(Math.random() * 25) + 35; 
+            obstacles.push({
+                x: -60, // Aparece por la izquierda (detrás del pavo)
+                y: canvas.height - size - 10,
+                size: size,
+                speed: Math.random() * 2 + 5 // Velocidad similar a la del pavo
+            });
+        }
+
+        function drawObstacles() {
+            obstacles.forEach((obs, index) => {
+                obs.x += obs.speed; // Se mueve hacia la derecha (misma dirección)
+                
+                ctx.font = obs.size + "px Arial";
+                ctx.fillText("👨‍🍳", obs.x, obs.y + (obs.size * 0.8));
+
+                // Colisión (ajustada para que sea justa)
+                if (obs.x + obs.size - 15 > player.x &&
+                    obs.x < player.x + player.size - 15 &&
+                    player.y + player.size > obs.y) {
+                    if (!gameWon) gameOver();
+                }
+
+                // Punto conseguido cuando el cocinero sale por la derecha
+                if (obs.x > canvas.width) {
+                    obstacles.splice(index, 1);
+                    score += 50;
+                }
+            });
+        }
+
+        function showFinalScene() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Suelo de fiesta decorado
+            ctx.fillStyle = "#ffcc00";
+            ctx.fillRect(0, canvas.height - 20, canvas.width, 20);
+
+            ctx.textAlign = "center";
+            
+            // Personajes reunidos
+            ctx.font = "70px Arial";
+            ctx.fillText("🦃", canvas.width/2 - 70, 240); // Pavo
+            ctx.fillText("🎂", canvas.width/2, 230);      // Tarta
+            ctx.fillText("🦆", canvas.width/2 + 70, 240); // Pata
+
+            // Mensaje de victoria
+            ctx.fillStyle = "white";
+            ctx.font = "bold 45px Arial";
+            ctx.fillText("¡OBJETIVO LOGRADO!", canvas.width/2, 100);
+            ctx.font = "25px Arial";
+            ctx.fillText("¡Te has reunido con Pata para el cumple! 🎈", canvas.width/2, 145);
+            ctx.font = "18px Arial";
+            ctx.fillText("Haz click para jugar otra vez", canvas.width/2, 185);
+        }
+
+        function update() {
+            if (score >= 1000) {
+                gameWon = true;
+                showFinalScene();
+                return;
+            }
+
+            if (!gameActive) return;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Nubes de fondo
+            ctx.font = "30px Arial";
+            ctx.fillText("☁️", 120, 60);
+            ctx.fillText("☁️", 450, 90);
+            ctx.fillText("☁️", 680, 50);
+
+            // Suelo verde
+            ctx.fillStyle = "#7bc043";
+            ctx.fillRect(0, canvas.height - 10, canvas.width, 10);
+
+            // Física del Pavo
+            player.dy += gravity;
+            player.y += player.dy;
+
+            if (player.y + player.size > canvas.height - 10) {
+                player.y = canvas.height - player.size - 10;
+                player.dy = 0;
+                player.grounded = true;
+            }
+
+            // Generar cocineros cada 85 cuadros
+            if (frame % 85 === 0) createObstacle();
+
+            drawObstacles();
+            drawPlayer();
+
+            // Marcador
+            ctx.fillStyle = "#000";
+            ctx.font = "bold 22px Arial";
+            ctx.textAlign = "left";
+            ctx.fillText("Puntos para la fiesta: " + score + " / 1000", 20, 40);
+
+            frame++;
+            requestAnimationFrame(update);
+        }
+
+        function handleInput() {
+            if (gameWon || !gameActive) {
+                resetGame();
+                return;
+            }
+            if (player.grounded) {
+                player.dy = player.jumpPower;
+                player.grounded = false;
+            }
+        }
+
+        function gameOver() {
+            gameActive = false;
+            ctx.fillStyle = "rgba(0,0,0,0.7)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "white";
+            ctx.textAlign = "center";
+            ctx.font = "40px Arial";
+            ctx.fillText("¡EL COCINERO TE ATRAPÓ! 👨‍🍳", canvas.width/2, canvas.height/2);
+            ctx.font = "20px Arial";
+            ctx.fillText("Click para reintentar la huida", canvas.width/2, canvas.height/2 + 50);
+        }
+
+        function resetGame() {
+            player.y = 240;
+            player.dy = 0;
+            obstacles = [];
+            score = 0;
+            frame = 0;
+            gameActive = true;
+            gameWon = false;
+            ctx.textAlign = "left";
+            update();
+        }
+
+        // Eventos
+        window.addEventListener("keydown", (e) => { if (e.code === "Space") handleInput(); });
+        canvas.addEventListener("mousedown", handleInput);
+        canvas.addEventListener("touchstart", (e) => { e.preventDefault(); handleInput(); });
+
+        // Iniciar juego
+        update();
+    </script>
+</body>
+</html>
